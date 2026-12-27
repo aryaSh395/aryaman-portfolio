@@ -204,6 +204,14 @@ export default function App() {
         <Contact />
       </main>
 
+      {/* WhatsApp chat */}
+      <a href="https://wa.me/917891039292" className="wa-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/>
+          <path fill="currentColor" d="M9.2 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.2 0 .4-.1.5l-.6.7c.7 1.4 1.8 2.4 3.3 3.1l.6-.8c.2-.2.4-.2.6-.1l1.9.9c.2.1.3.3.3.5-.1 1-.9 1.7-1.8 1.8-1.1.1-2.9-.4-4.7-2.1-1.7-1.7-2.6-3.3-2.5-4.6.1-1.2.9-2.2 1.5-2.3z"/>
+        </svg>
+      </a>
+
       {/* Back to top */}
       <a href="#hero" className={`back-top${showTop ? ' visible' : ''}`} aria-label="Back to top">
         <ArrowUpIcon />
