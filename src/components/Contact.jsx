@@ -51,7 +51,7 @@ export default function Contact() {
               <a key={href} href={href} target="_blank" rel="noreferrer" className="footer-social" aria-label={label}>{icon}</a>
             ))}
           </div>
-          <div className="footer-copy">© 2026 Aryaman Sharma — built with <span className="accent">React</span> + <span className="accent">Vite</span></div>
+          <div className="footer-copy">© 2026 Aryaman Sharma — built with <span className="accent">React</span> + <span className="accent">Vite</span> · <a href="/bird-hop.html" className="accent">Play Bird Hop</a></div>
         </div>
       </div>
     </section>
