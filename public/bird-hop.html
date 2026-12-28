@@ -4,76 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bird Hop</title>
-<meta name="claude:search" content="Bird Hop is a tap-to-fly browser arcade game. Steer a teal bird through gaps between sandstone towers and beat your best score. Works with keyboard, mouse or touch.">
+<meta name="claude:search" content="Bird Hop is a tap-to-fly browser arcade game. Steer a teal bird through glowing towers against a dusk city skyline and beat your best score. Works with keyboard, mouse or touch.">
 <style>
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0}
-body{background:#1c2447;display:flex;justify-content:center;align-items:center;overflow:hidden}
-canvas{max-width:100%;max-height:100%;aspect-ratio:2/3;touch-action:none;cursor:pointer}
+body{background:radial-gradient(circle at 50% 30%,#2a2560,#090a1a 70%);display:flex;justify-content:center;align-items:center;overflow:hidden}
+canvas{width:min(94vw,61vh);aspect-ratio:2/3;border-radius:22px;box-shadow:0 20px 70px #000a,0 0 0 1px #ffffff22;touch-action:none;cursor:pointer}
 </style>
 </head>
 <body>
 <a href="/" style="position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));color:#fff;font:600 14px system-ui">← Portfolio</a>
-<canvas id="c" width="400" height="600" tabindex="0" aria-label="Bird Hop game. Press space or tap to fly."></canvas>
+<canvas id="c" tabindex="0" aria-label="Bird Hop game. Press space or tap to fly."></canvas>
 <script>
-const x = document.getElementById('c').getContext('2d'), c = x.canvas;
-const W = 400, H = 600, GROUND = 550, GAP = 165, KX = 100;
-let y, vy, towers, score, state, overAt, best = 0;
+const c = document.getElementById('c'), x = c.getContext('2d');
+const W = 400, H = 600, GROUND = 548, GAP = 165, KX = 100;
+const dpr = Math.min(devicePixelRatio || 1, 2);
+c.width = W * dpr; c.height = H * dpr; x.scale(dpr, dpr);
+let y, vy, towers, score, state, overAt, parts, t = 0, best = 0;
 try { best = +localStorage.getItem('birdhop-best') || 0; } catch (e) {}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const stars = Array.from({ length: 50 }, () => [rnd(0, W), rnd(0, 300), rnd(.5, 1.6)]);
 
-function reset() { y = 270; vy = 0; towers = []; score = 0; state = 'ready'; }
+function reset() { y = 270; vy = 0; towers = []; parts = []; score = 0; state = 'ready'; }
+function burst(n, color) {
+  for (let i = 0; i < n; i++) parts.push({ x: KX - 8, y, vx: rnd(-160, 40), vy: rnd(-60, 140), life: 1, color });
+}
 function flap() {
   if (state === 'over') { if (performance.now() - overAt > 500) reset(); return; }
-  state = 'play'; vy = -390;
+  state = 'play'; vy = -390; burst(4, '#9ff5ec');
 }
 function end() {
-  state = 'over'; overAt = performance.now();
+  if (state !== 'play') return;
+  state = 'over'; overAt = performance.now(); burst(30, '#1fd1bf');
   if (score > best) { best = score; try { localStorage.setItem('birdhop-best', best); } catch (e) {} }
 }
 function update(dt) {
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.6; }
+  parts = parts.filter(p => p.life > 0);
+  if (state === 'ready') { t += dt; y = 270 + Math.sin(t * 3) * 8; return; }
   if (state !== 'play') return;
-  vy += 1150 * dt; y += vy * dt;
+  t += dt; vy += 1150 * dt; y += vy * dt;
   const speed = 150 + Math.min(score, 30) * 2;
   const last = towers[towers.length - 1];
-  if (!last || last.x < W - 220) towers.push({ x: W, top: 60 + Math.random() * (GROUND - GAP - 120), done: false });
-  for (const t of towers) {
-    t.x -= speed * dt;
-    if (!t.done && t.x + 60 < KX) { t.done = true; score++; }
-    if (KX + 13 > t.x && KX - 13 < t.x + 60 && (y - 15 < t.top || y + 15 > t.top + GAP)) end();
+  if (!last || last.x < W - 220) towers.push({ x: W, top: rnd(60, GROUND - GAP - 60), done: false });
+  for (const o of towers) {
+    o.x -= speed * dt;
+    if (!o.done && o.x + 62 < KX) { o.done = true; score++; burst(10, '#ffd166'); }
+    if (KX + 13 > o.x && KX - 13 < o.x + 62 && (y - 12 < o.top || y + 12 > o.top + GAP)) end();
   }
-  towers = towers.filter(t => t.x > -70);
-  if (y + 15 > GROUND || y < 0) end();
+  towers = towers.filter(o => o.x > -80);
+  if (y + 13 > GROUND || y < 0) end();
 }
-function box(px, py, w, h, color) { x.fillStyle = color; x.fillRect(px, py, w, h); }
-function text(s, py, size) {
-  x.font = `bold ${size}px system-ui, sans-serif`; x.textAlign = 'center';
-  x.lineWidth = 5; x.strokeStyle = '#1c2447'; x.strokeText(s, W / 2, py);
-  x.fillStyle = '#fff'; x.fillText(s, W / 2, py);
+function rect(px, py, w, h, color, r = 0) { x.fillStyle = color; x.beginPath(); x.roundRect(px, py, w, h, r); x.fill(); }
+function oval(px, py, rx, ry, color, a = 0) { x.fillStyle = color; x.beginPath(); x.ellipse(px, py, rx, ry, a, 0, 7); x.fill(); }
+function tri(p, color) { x.fillStyle = color; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[2], p[3]); x.lineTo(p[4], p[5]); x.fill(); }
+function grad(y0, y1, ...cols) {
+  const g = x.createLinearGradient(0, y0, 0, y1);
+  cols.forEach((col, i) => g.addColorStop(i / (cols.length - 1), col)); return g;
+}
+function text(s, py, size, color = '#fff') {
+  x.font = `800 ${size}px system-ui, sans-serif`; x.textAlign = 'center';
+  x.shadowColor = '#0008'; x.shadowBlur = 12; x.fillStyle = color; x.fillText(s, W / 2, py); x.shadowBlur = 0;
+}
+function skyline(speed, base, h, color) {
+  x.fillStyle = color;
+  const off = (t * speed) % 480;
+  for (let i = 0; i < 24; i++) {
+    const bx = i * 40 - off, bh = h + ((i % 12) * 37 % 70);
+    x.fillRect(bx, base - bh, 34, bh);
+  }
+}
+function tower(px, py, h, capY) {
+  x.shadowColor = '#ff5da2'; x.shadowBlur = 18;
+  const g = x.createLinearGradient(px, 0, px + 62, 0);
+  g.addColorStop(0, '#7b3fe4'); g.addColorStop(.45, '#c562f0'); g.addColorStop(1, '#5a2bb8');
+  rect(px, py, 62, h, g);
+  rect(px - 6, capY, 74, 18, g, 7);
+  x.shadowBlur = 0;
+  rect(px + 10, py, 5, h, '#ffffff33');
 }
 function draw() {
-  const g = x.createLinearGradient(0, 0, 0, GROUND);
-  g.addColorStop(0, '#3d4a8f'); g.addColorStop(1, '#f6a96b');
-  box(0, 0, W, H, g);
-  for (const t of towers) {
-    const low = t.top + GAP;
-    box(t.x, 0, 60, t.top, '#b4533c'); box(t.x - 5, t.top - 14, 70, 14, '#e08a5f');
-    box(t.x, low, 60, GROUND - low, '#b4533c'); box(t.x - 5, low, 70, 14, '#e08a5f');
+  x.fillStyle = grad(0, GROUND, '#0f1030', '#3b2a78', '#d65a8c', '#ffb37a'); x.fillRect(0, 0, W, H);
+  for (const [sx, sy, r] of stars) oval(sx, sy, r, r, `rgba(255,255,255,${.4 + .4 * Math.sin(t * 2 + sx)})`);
+  x.shadowColor = '#ffd9a0'; x.shadowBlur = 40; oval(310, 110, 34, 34, '#ffe8c2'); x.shadowBlur = 0;
+  skyline(12, GROUND, 70, '#6d3f86');
+  skyline(30, GROUND, 30, '#3a2460');
+  for (const o of towers) {
+    tower(o.x, -10, o.top + 10, o.top - 18);
+    tower(o.x, o.top + GAP, GROUND - o.top - GAP, o.top + GAP);
   }
-  box(0, GROUND, W, H - GROUND, '#2c2340');
-  x.save(); x.translate(KX, y); x.rotate(Math.max(-.4, Math.min(.6, vy / 700)));
-  const oval = (px, py, rx, ry, color, a = 0) => { x.fillStyle = color; x.beginPath(); x.ellipse(px, py, rx, ry, a, 0, 7); x.fill(); };
-  const tri = (p, color) => { x.fillStyle = color; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[2], p[3]); x.lineTo(p[4], p[5]); x.fill(); };
-  tri([-12, 0, -30, -10, -28, 7], '#12776f');
-  oval(0, 0, 18, 13, '#1fb5a6');
-  oval(9, -8, 10, 10, '#1fb5a6');
-  tri([17, -11, 30, -7, 17, -3], '#ffb000');
-  oval(12, -10, 2.5, 2.5, '#111');
-  const beat = state === 'over' ? 0 : Math.sin(performance.now() / 80) * .5;
-  oval(-4, 1, 12, 6, '#0f8c82', beat);
+  rect(0, GROUND, W, H - GROUND, grad(GROUND, H, '#241a48', '#0d0a1f'));
+  rect(0, GROUND, W, 3, '#5ef2e0');
+  for (let i = 0; i < 12; i++) rect(i * 40 - (t * 150) % 40, GROUND + 18, 20, 4, '#ffffff22', 2);
+  for (const p of parts) { x.globalAlpha = Math.max(0, p.life); oval(p.x, p.y, 4, 2.5, p.color, p.life * 6); }
+  x.globalAlpha = 1;
+  x.save(); x.translate(KX, y); x.rotate(Math.max(-.45, Math.min(.9, vy / 600)));
+  x.shadowColor = '#5ef2e0'; x.shadowBlur = 16;
+  tri([-12, 0, -32, -11, -29, 8], '#0e8f86');
+  oval(0, 0, 19, 14, '#1fd1bf'); x.shadowBlur = 0;
+  oval(3, 5, 12, 8, '#c9fff6');
+  oval(9, -8, 11, 11, '#1fd1bf');
+  tri([17, -11, 32, -7, 17, -2], '#ffb000');
+  oval(12, -10, 4, 4, '#fff'); oval(13, -10, 2, 2, '#111');
+  oval(-6, 1, 12, 6, '#0b746d', state === 'over' ? 0 : Math.sin(t * 18) * .6);
   x.restore();
-  text(score, 70, 46);
-  if (state === 'ready') { text('Bird Hop', 160, 42); text('Tap or press Space', 390, 22); }
-  if (state === 'over') { text('Game over', 220, 40); text('Best: ' + best, 265, 24); text('Tap to retry', 390, 22); }
+  if (state === 'play') text(score, 76, 56);
+  if (state === 'ready') {
+    text('BIRD HOP', 160, 50); text('Tap or press Space to fly', 385, 19);
+    if (best) text('Best: ' + best, 415, 16, '#ffe8c2');
+  }
+  if (state === 'over') {
+    rect(60, 170, 280, 230, '#120f2ee6', 22);
+    text('GAME OVER', 218, 30); text(score, 290, 64, '#5ef2e0');
+    const medal = score >= 30 ? 'Gold wings' : score >= 15 ? 'Silver wings' : score >= 5 ? 'Bronze wings' : 'Keep flapping';
+    text(medal, 322, 18, '#ffd166'); text('Best: ' + best, 350, 16);
+    text('Tap to play again', 382, 16, '#c9c3ff');
+  }
 }
 c.addEventListener('pointerdown', e => { e.preventDefault(); c.focus(); flap(); });
 addEventListener('keydown', e => {
@@ -81,7 +127,7 @@ addEventListener('keydown', e => {
 });
 let prev = performance.now();
 function loop(now) {
-  update(Math.min((now - prev) / 1000, .033)); prev = now;
+  update(Math.max(0, Math.min((now - prev) / 1000, .033))); prev = now;
   draw(); requestAnimationFrame(loop);
 }
 reset(); requestAnimationFrame(loop);
